@@ -40,8 +40,9 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http
+    SecurityFilterChain securityFilterChain(HttpSecurity http,
+            @Value("${claims.security.require-https:false}") boolean requireHttps) throws Exception {
+        HttpSecurity secured = http
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(request -> {
                     CorsConfiguration config = new CorsConfiguration();
@@ -66,9 +67,11 @@ public class SecurityConfiguration {
                         .hasAnyRole("CLAIMANT", "CLAIMS_OFFICER", "CLAIMS_MANAGER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/workload")
                         .hasAnyRole("CLAIMS_OFFICER", "CLAIMS_MANAGER")
-                        .anyRequest().denyAll())
-                .httpBasic(Customizer.withDefaults())
-                .build();
+                        .anyRequest().denyAll());
+        if (requireHttps) {
+            secured.requiresChannel(channel -> channel.anyRequest().requiresSecure());
+        }
+        return secured.httpBasic(Customizer.withDefaults()).build();
     }
 
     private UserDetails user(String username, String password, String role, PasswordEncoder encoder) {

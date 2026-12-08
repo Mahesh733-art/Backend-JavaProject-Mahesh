@@ -9,7 +9,11 @@ import java.util.UUID;
 public record ClaimActivityResponse(UUID id, ClaimActivityType type, String actor, String details,
                                     Instant createdAt) {
     static ClaimActivityResponse from(ClaimActivity activity) {
-        return new ClaimActivityResponse(activity.id(), activity.type(), activity.actor(),
-                activity.details(), activity.createdAt());
+        String actor = switch (activity.type()) {
+            case SUBMITTED, INFORMATION_PROVIDED -> "CLAIMANT";
+            default -> activity.actor();
+        };
+        return new ClaimActivityResponse(activity.id(), activity.type(), actor, activity.details(),
+                activity.createdAt());
     }
 }

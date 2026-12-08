@@ -60,9 +60,18 @@ All business endpoints are under `/api/v1`:
 
 Claimants can access only claims belonging to their authenticated identity. Officers can access
 their assigned claims and perform workflow actions on them; managers can assign claims and view
-team workload. The workflow is `SUBMITTED → IN_REVIEW → AWAITING_INFORMATION → IN_REVIEW →
-APPROVED/REJECTED → SETTLED`. Invalid transitions and concurrent updates return HTTP 409.
+team workload. Claim responses intentionally omit claimant email; claimant identity is derived
+from authentication rather than echoed back in API payloads. The workflow is
+`SUBMITTED → IN_REVIEW → AWAITING_INFORMATION → IN_REVIEW → APPROVED/REJECTED → SETTLED`.
+Invalid transitions and concurrent updates return HTTP 409.
 Exposure is grouped by market and currency; rejected and settled claims are excluded.
+Invalid request bodies return `application/problem+json` with a stable `detail` and a field-keyed
+`errors` map.
+
+For production deployments, terminate TLS at a trusted ingress and apply request rate limits
+there. The application can require HTTPS with `CLAIMS_REQUIRE_HTTPS=true`; when TLS terminates
+at a proxy, set `SERVER_FORWARD_HEADERS_STRATEGY=framework` only when that proxy sanitizes
+forwarded headers. The demo HTTP Basic users are not a production identity system.
 
 ## Kafka
 
@@ -76,9 +85,22 @@ $env:CLAIMS_KAFKA_ENABLED = "true"
 
 Events are published to `claims.lifecycle.v1`, keyed by claim ID. Delivery is at-least-once;
 consumers should deduplicate using the event ID. The event payload excludes claimant contact
-details and incident descriptions.
+details and incident descriptions. Each polling batch is dispatched concurrently and waits at
+most `CLAIMS_KAFKA_PUBLISH_TIMEOUT_SECONDS` for acknowledgements. Failed events are retried up
+to `CLAIMS_KAFKA_MAX_ATTEMPTS` times (default 10); after that they receive `dead_lettered_at`
+in the outbox and are excluded from automatic dispatch. Inspect and replay dead-lettered rows
+through an operator-controlled process after correcting the underlying issue.
 
-## Architecture
+## Architecture records and test coverage
+
+See [docs/architecture-decisions.md](docs/architecture-decisions.md) for the architecture decisions,
+API error contract, event flow, and workload scaling approach. Tests cover invalid HTTP request
+validation, owner/role checks, officer workload scoping, competing pickups, and concurrent Kafka
+batch dispatch/retry behavior. H2 tests validate migration syntax in PostgreSQL compatibility mode;
+run migrations against PostgreSQL in CI before production because H2 is not a substitute for
+testing PostgreSQL-specific behavior.
+
+## Package layout
 
 `domain` contains framework-independent claims and lifecycle rules. `application.port.in`
 defines use cases; `application.port.out` defines persistence/event contracts.

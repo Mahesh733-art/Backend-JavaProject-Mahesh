@@ -9,8 +9,12 @@ import com.chubb.claims.domain.Claim;
 import com.chubb.claims.domain.ClaimDecision;
 import com.chubb.claims.domain.ClaimStatus;
 import com.chubb.claims.domain.Market;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +36,17 @@ import java.util.UUID;
 @RequestMapping("/api/v1/claims")
 @Tag(name = "Claims", description = "Claim submission and lifecycle")
 @SecurityRequirement(name = "basicAuth")
+@ApiResponses({
+        @ApiResponse(responseCode = "400", description = "Invalid request",
+                content = @Content(mediaType = "application/problem+json",
+                        schema = @Schema(implementation = ApiErrorResponse.class))),
+        @ApiResponse(responseCode = "401", description = "Authentication required"),
+        @ApiResponse(responseCode = "403", description = "Insufficient role or claim access"),
+        @ApiResponse(responseCode = "404", description = "Claim not found"),
+        @ApiResponse(responseCode = "409", description = "Invalid transition or concurrent update",
+                content = @Content(mediaType = "application/problem+json",
+                        schema = @Schema(implementation = ApiErrorResponse.class)))
+})
 public class ClaimController {
     private final ClaimUseCases claims;
 

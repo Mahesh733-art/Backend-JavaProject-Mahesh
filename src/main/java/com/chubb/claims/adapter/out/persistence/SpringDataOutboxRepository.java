@@ -6,5 +6,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface SpringDataOutboxRepository extends JpaRepository<OutboxEventEntity, UUID> {
-    List<OutboxEventEntity> findTop100ByPublishedAtIsNullOrderByCreatedAtAsc();
+    List<OutboxEventEntity> findTop100ByPublishedAtIsNullAndDeadLetteredAtIsNullOrderByCreatedAtAsc();
 }

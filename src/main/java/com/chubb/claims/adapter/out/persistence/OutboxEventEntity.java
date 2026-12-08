@@ -21,6 +21,8 @@ public class OutboxEventEntity {
     private Instant createdAt;
     @Column(name = "published_at")
     private Instant publishedAt;
+    @Column(name = "dead_lettered_at")
+    private Instant deadLetteredAt;
     @Column(nullable = false)
     private int attempts;
     @Column(name = "last_error", length = 1000)
@@ -43,7 +45,15 @@ public class OutboxEventEntity {
     public UUID getClaimId() { return claimId; }
     public String getPayload() { return payload; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getPublishedAt() { return publishedAt; }
+    public Instant getDeadLetteredAt() { return deadLetteredAt; }
     public int getAttempts() { return attempts; }
     public void markPublished(Instant at) { publishedAt = at; }
-    public void markFailed(String error) { attempts++; lastError = error; }
+    public void markFailed(String error, Instant at, int maximumAttempts) {
+        attempts++;
+        lastError = error == null ? "Unknown Kafka publishing failure" : error.substring(0, Math.min(error.length(), 1000));
+        if (attempts >= maximumAttempts) {
+            deadLetteredAt = at;
+        }
+    }
 }
