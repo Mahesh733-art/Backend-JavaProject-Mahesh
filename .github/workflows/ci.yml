@@ -34,7 +34,7 @@ jobs:
           java-version: "17"
           cache: maven
       - name: Verify against PostgreSQL
-        run: ./mvnw --batch-mode clean verify
+        run: bash ./mvnw --batch-mode clean verify
         env:
           TEST_DB_URL: jdbc:postgresql://localhost:5432/claims_test
           TEST_DB_DRIVER: org.postgresql.Driver
