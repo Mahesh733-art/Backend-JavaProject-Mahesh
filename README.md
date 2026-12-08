@@ -34,8 +34,14 @@ account passwords before startup. The example identities are `claimant@example.c
 `officer@example.com`, and `manager@example.com`; usernames are configurable with
 `CLAIMANT_USERNAME`, `OFFICER_USERNAME`, and `MANAGER_USERNAME`.
 
-Run tests with `.\mvnw.cmd test`. Tests use an isolated in-memory H2 database and require no
-local PostgreSQL or Kafka service.
+Run tests locally with `.\mvnw.cmd test`. By default, tests use an isolated in-memory H2 database
+and require no local PostgreSQL or Kafka service. To run the full suite against a local PostgreSQL
+database, set `TEST_DB_URL`, `TEST_DB_DRIVER`, `TEST_DB_USERNAME`, `TEST_DB_PASSWORD`, and
+`TEST_DB_DIALECT` before running `.\mvnw.cmd clean verify`.
+
+GitHub Actions runs `clean verify` on Java 17 with PostgreSQL 16 as a service container. This
+executes the Flyway migrations and full integration suite against PostgreSQL on every branch push
+and pull request targeting `main`; the local H2 mode remains available for fast development.
 
 OpenAPI UI: `http://localhost:8080/swagger-ui.html`
 
@@ -96,9 +102,8 @@ through an operator-controlled process after correcting the underlying issue.
 See [docs/architecture-decisions.md](docs/architecture-decisions.md) for the architecture decisions,
 API error contract, event flow, and workload scaling approach. Tests cover invalid HTTP request
 validation, owner/role checks, officer workload scoping, competing pickups, and concurrent Kafka
-batch dispatch/retry behavior. H2 tests validate migration syntax in PostgreSQL compatibility mode;
-run migrations against PostgreSQL in CI before production because H2 is not a substitute for
-testing PostgreSQL-specific behavior.
+batch dispatch/retry behavior. CI exercises migrations against PostgreSQL; H2 remains a fast local
+test option, not a substitute for the PostgreSQL CI run.
 
 ## Package layout
 
